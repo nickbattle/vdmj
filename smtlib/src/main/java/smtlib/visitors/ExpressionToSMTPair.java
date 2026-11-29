@@ -34,6 +34,7 @@ import com.fujitsu.vdmj.tc.definitions.TCDefinition;
 import com.fujitsu.vdmj.tc.definitions.TCDefinitionList;
 import com.fujitsu.vdmj.tc.definitions.TCExplicitFunctionDefinition;
 import com.fujitsu.vdmj.tc.definitions.TCImplicitFunctionDefinition;
+import com.fujitsu.vdmj.tc.definitions.TCLocalDefinition;
 import com.fujitsu.vdmj.tc.definitions.TCValueDefinition;
 import com.fujitsu.vdmj.tc.expressions.TCAbsoluteExpression;
 import com.fujitsu.vdmj.tc.expressions.TCAndExpression;
@@ -353,6 +354,14 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 	@Override
 	public SMTPair caseVariableExpression(TCVariableExpression node, Environment env)
 	{
+		TCDefinition def = env.findName(node.name, NameScope.NAMES);
+
+		if (def instanceof TCLocalDefinition && def.nameScope == NameScope.GLOBAL)
+		{
+			TCLocalDefinition ldef = (TCLocalDefinition)def;
+			DefinitionExpander.getInstance().expandValue(ldef);
+		}
+
 		return new SMTPair(new Expression(node.name.toString()));
 	}
 
