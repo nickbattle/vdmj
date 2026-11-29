@@ -54,7 +54,6 @@ import com.fujitsu.vdmj.typechecker.NameScope;
 import com.fujitsu.vdmj.typechecker.TypeChecker;
 
 import smtlib.SMTLIB;
-import smtlib.SMTLIB2;
 import smtlib.ast.Script;
 import smtlib.solvers.Solver;
 import smtlib.visitors.Globals;
@@ -166,7 +165,7 @@ public class SMTEXPCommand extends AnalysisCommand
 			Environment env = tc.getGlobalEnvironment();
 
 			Console.out.println("Using SMTLIB2!");
-			SMTLIB smtlib = new SMTLIB2(env, Solver.getInstance(type), true);
+			SMTLIB smtlib = new SMTLIB(env, Solver.getInstance(type), true);
 			ProofObligation po = null;
 
 			if (expression.matches("\\d+"))

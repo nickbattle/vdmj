@@ -266,6 +266,7 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 		if (type instanceof TCRecordType)
 		{
 			TCRecordType rtype = (TCRecordType)type;
+			DefinitionExpander.getInstance().expandType(rtype);
 			String typename = rtype.name.getName();
 			Expression qualifier = null;
 
@@ -311,6 +312,7 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 			if (tdef.type instanceof TCNamedType)
 			{
 				TCNamedType ntype = (TCNamedType)tdef.type;
+				DefinitionExpander.getInstance().expandType(ntype);
 				QualifiedSort subsort = ntype.type.apply(this, env);
 
 				if (ntype.invdef != null && !node.isMaximal())

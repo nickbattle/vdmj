@@ -34,7 +34,6 @@ import com.fujitsu.vdmj.tc.definitions.TCImplicitFunctionDefinition;
 import com.fujitsu.vdmj.tc.definitions.TCLocalDefinition;
 import com.fujitsu.vdmj.tc.expressions.TCExpression;
 import com.fujitsu.vdmj.tc.expressions.TCExpressionList;
-import com.fujitsu.vdmj.tc.expressions.TCExpressionSet;
 import com.fujitsu.vdmj.tc.lex.TCNameToken;
 import com.fujitsu.vdmj.tc.patterns.TCIdentifierPattern;
 import com.fujitsu.vdmj.tc.patterns.TCPattern;
@@ -197,7 +196,7 @@ public class DefinitionExpander
 		{
 			TCPattern pattern = plist.get(i);
 			TCType ptype = ftype.parameters.get(i);
-			ptype.apply(new TypeExpander(), env);		// Add any type defs needed
+			expandType(ptype);
 
 			TCIdentifierPattern p2 = Utils.checkPattern(pattern, ptype, letquals, env);
 			QualifiedSort qsort = ptype.apply(new TypeToSMT(p2.name.getName()), env);
@@ -235,11 +234,9 @@ public class DefinitionExpander
 	{
 		String vname = ldef.name.getName();
 		TCExpression rhs = ldef.valueDefinition.exp;
-		rhs.apply(new ExpressionExpander(env), new TCExpressionSet());	// Analyse RHS variables needed
-		Expression body = rhs.apply(new ExpressionToSMT(), env);
-		ldef.getType().apply(new TypeExpander(), env);
+		SMTPair body = rhs.apply(new ExpressionToSMTPair(), env);
 		QualifiedSort qtype = ldef.getType().apply(new TypeToSMT(vname), env);
-		globals.addConstant(new DefineConst(ldef.name, qtype.sort, body));
+		globals.addConstant(new DefineConst(ldef.name, qtype.sort, body.value));
 
 		if (qtype.qualifier != null)
 		{
@@ -247,7 +244,15 @@ public class DefinitionExpander
 		}
 	}
 
-	public void expandType(TCInvariantType node)
+	public void expandType(TCType ptype)
+	{
+		if (ptype instanceof TCInvariantType)
+		{
+			expandInvariantType((TCInvariantType)ptype);
+		}
+	}
+
+	private void expandInvariantType(TCInvariantType node)
 	{
 		if (node.orddef != null)
 		{

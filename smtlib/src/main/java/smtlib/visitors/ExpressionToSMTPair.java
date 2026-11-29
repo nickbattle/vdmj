@@ -103,15 +103,15 @@ import com.fujitsu.vdmj.tc.expressions.TCUnaryPlusExpression;
 import com.fujitsu.vdmj.tc.expressions.TCUndefinedExpression;
 import com.fujitsu.vdmj.tc.expressions.TCVariableExpression;
 import com.fujitsu.vdmj.tc.expressions.visitors.TCExpressionVisitor;
-import com.fujitsu.vdmj.tc.lex.TCNameToken;
 import com.fujitsu.vdmj.tc.patterns.TCBooleanPattern;
 import com.fujitsu.vdmj.tc.patterns.TCIdentifierPattern;
 import com.fujitsu.vdmj.tc.patterns.TCIntegerPattern;
 import com.fujitsu.vdmj.tc.patterns.TCMultipleBind;
 import com.fujitsu.vdmj.tc.patterns.TCMultipleBindList;
+import com.fujitsu.vdmj.tc.patterns.TCMultipleSeqBind;
+import com.fujitsu.vdmj.tc.patterns.TCMultipleSetBind;
 import com.fujitsu.vdmj.tc.patterns.TCMultipleTypeBind;
 import com.fujitsu.vdmj.tc.patterns.TCPattern;
-import com.fujitsu.vdmj.tc.patterns.TCPatternList;
 import com.fujitsu.vdmj.tc.patterns.TCRealPattern;
 import com.fujitsu.vdmj.tc.patterns.TCRecordPattern;
 import com.fujitsu.vdmj.tc.patterns.TCTuplePattern;
@@ -926,6 +926,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 	@Override
 	public SMTPair caseMkTypeExpression(TCMkTypeExpression node, Environment env)
 	{
+		DefinitionExpander.getInstance().expandType(node.getType());
 		Expression mkexp = new Expression(new Text("mk_" + node.typename));
 		ExpressionSet deltas = new ExpressionSet();
 
@@ -1152,105 +1153,67 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			if (bind instanceof TCMultipleTypeBind)
 			{
 				TCMultipleTypeBind mtbind = (TCMultipleTypeBind)bind;
-				TCType updatedType = mtbind.type;
-				TCPatternList updatedPlist = new TCPatternList();
-				updatedPlist.addAll(mtbind.plist);
+				DefinitionExpander.getInstance().expandType(mtbind.type);
 
 				for (int i=0; i < mtbind.plist.size(); i++)
 				{
 					TCIdentifierPattern p2 = Utils.checkPattern(mtbind.plist.get(i), mtbind.type, letquals, env);
-					updatedPlist.set(i, p2);
-					
-					TCDefinition def = p2.getDefinitions(mtbind.type, NameScope.LOCAL).firstElement();
-					TCNameToken var = def.name;
-
-					QualifiedType qtype = def.getType().apply(new TypeExpander(var), env);
-					QualifiedSort qsort = def.getType().apply(new TypeToSMT(var), env);
-					updatedType = qtype.type;
+					QualifiedSort qsort = mtbind.type.apply(new TypeToSMT(p2.name), env);
 
 					if (qsort.qualifier != null)
 					{
 						qualifiers.add(qsort.qualifier);
 					}
-				}
 
-				for (TCPattern pattern: updatedPlist)
-				{
-					for (TCDefinition pdef: pattern.getDefinitions(updatedType, NameScope.LOCAL))
-					{
-						QualifiedSort qsort = pdef.getType().apply(new TypeToSMT("?"), env);
-						newBindList.add(new Expression(pdef.name.getName(), qsort.sort));
-					}
+					newBindList.add(new Expression(p2.name.getName(), qsort.sort));
 				}
 			}
-			
-			// else if (bind instanceof TCMultipleSeqBind)
-			// {
-			// 	TCMultipleSeqBind msbind = (TCMultipleSeqBind)bind;
-			// 	TCSeqType stype = msbind.sequence.getType().getSeq();
-			// 	TCType updatedType = stype.seqof;
-			// 	TCPatternList updatedPlist = new TCPatternList();
-			// 	updatedPlist.addAll(msbind.plist);
-			// 	stype.apply(new TypeExpander(), env);		// Add any type defs needed
+			else if (bind instanceof TCMultipleSeqBind)
+			{
+				TCMultipleSeqBind msbind = (TCMultipleSeqBind)bind;
+				TCSeqType stype = msbind.sequence.getType().getSeq();
 
-			// 	for (int i=0; i < msbind.plist.size(); i++)
-			// 	{
-			// 		TCIdentifierPattern p2 = Utils.checkPattern(msbind.plist.get(i), stype.seqof, letquals, env);
-			// 		updatedPlist.set(i, p2);
+				for (int i=0; i < msbind.plist.size(); i++)
+				{
+					TCIdentifierPattern p2 = Utils.checkPattern(msbind.plist.get(i), stype.seqof, letquals, env);
+					QualifiedSort qsort = stype.seqof.apply(new TypeToSMT(p2.name), env);
 
-			// 		TCDefinition def = p2.getDefinitions(stype.seqof, NameScope.LOCAL).firstElement();
-			// 		TCNameToken var = def.name;
-			// 		QualifiedType qtype = def.getType().apply(new TypeExpander(var), env);
-			// 		updatedType = qtype.type;
+					if (qsort.qualifier != null)
+					{
+						qualifiers.add(qsort.qualifier);
+					}
 
-			// 		if (qtype.qualifier != null)
-			// 		{
-			// 			qualifiers.add(qtype.qualifier);
-			// 		}
+					// And p2 in set elems S
+					Expression elems = new Expression("vdm.elems", msbind.sequence.apply(this, env).value);
+					qualifiers.add(solver.setMember(new Text(p2.name.getName()), elems));
 
-			// 		// And p2 in set elems S
-			// 		TCVariableExpression pvar = new TCVariableExpression(p2.location, p2.name, p2.toString());
-			// 		TCElementsExpression elems = new TCElementsExpression(p2.location, msbind.sequence.apply(this, bodyConstraints));
-			// 		qualifiers.add(new TCInSetExpression(pvar, INSET, elems));
-			// 	}
-
-			// 	// Turn x in seq S into x:T, given qualifier above
-			// 	newBindList.add(new TCMultipleTypeBind(updatedPlist, updatedType));
-			// }
-
-
-			// else if (bind instanceof TCMultipleSetBind)
-			// {
-			// 	TCMultipleSetBind msbind = (TCMultipleSetBind)bind;
-			// 	TCSetType stype = msbind.set.getType().getSet();
-			// 	TCType updatedType = stype.setof;
-			// 	TCPatternList updatedPlist = new TCPatternList();
-			// 	updatedPlist.addAll(msbind.plist);
-			// 	stype.apply(new TypeExpander(), env);		// Add any type defs needed
+					// Turn x in seq S into x:T, given qualifier above
+					newBindList.add(new Expression(p2.name.getName(), qsort.sort));
+				}
+			}
+			else if (bind instanceof TCMultipleSetBind)
+			{
+				TCMultipleSetBind msbind = (TCMultipleSetBind)bind;
+				TCSetType stype = msbind.set.getType().getSet();
 				
-			// 	for (int i=0; i < msbind.plist.size(); i++)
-			// 	{
-			// 		TCIdentifierPattern p2 = Utils.checkPattern(msbind.plist.get(i), stype.setof, letquals, env);
-			// 		updatedPlist.set(i, p2);
+				for (int i=0; i < msbind.plist.size(); i++)
+				{
+					TCIdentifierPattern p2 = Utils.checkPattern(msbind.plist.get(i), stype.setof, letquals, env);
+					QualifiedSort qsort = stype.setof.apply(new TypeToSMT(p2.name), env);
 
-			// 		TCDefinition def = p2.getDefinitions(stype.setof, NameScope.LOCAL).firstElement();
-			// 		TCNameToken var = def.name;
-			// 		QualifiedType qtype = def.getType().apply(new TypeExpander(var), env);
-			// 		updatedType = qtype.type;
+					if (qsort.qualifier != null)
+					{
+						qualifiers.add(qsort.qualifier);
+					}
 
-			// 		if (qtype.qualifier != null)
-			// 		{
-			// 			qualifiers.add(qtype.qualifier);
-			// 		}
-
-			// 		// And p2 in set S
-			// 		TCVariableExpression pvar = new TCVariableExpression(p2.location, p2.name, p2.toString());
-			// 		qualifiers.add(new TCInSetExpression(pvar, INSET, msbind.set.apply(this, bodyConstraints)));
-			// 	}
-
-			// 	// Turn x in set S into x:T, given qualifier above
-			// 	newBindList.add(new TCMultipleTypeBind(updatedPlist, updatedType));
-			// }
+					// And p2 in set S
+					Expression set = msbind.set.apply(this, env).value;
+					qualifiers.add(solver.setMember(new Text(p2.name.getName()), set));
+	
+					// Turn x in set S into x:T, given qualifier above
+					newBindList.add(new Expression(p2.name.getName(), qsort.sort));
+				}
+			}
 
 			else
 			{
@@ -1320,6 +1283,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				{
 					TCRecordPattern rp = (TCRecordPattern)vdef.pattern;
 					TCType ptype = vdef.getType();
+					DefinitionExpander.getInstance().expandType(ptype);
 					TCIdentifierPattern p2 = Utils.checkPattern(rp, ptype, letquals, env);
 					varname = p2.toString();
 				}
@@ -1327,6 +1291,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				{
 					TCTuplePattern rp = (TCTuplePattern)vdef.pattern;
 					TCType ptype = vdef.getType();
+					DefinitionExpander.getInstance().expandType(ptype);
 					TCIdentifierPattern p2 = Utils.checkPattern(rp, ptype, letquals, env);
 					varname = p2.toString();
 				}
