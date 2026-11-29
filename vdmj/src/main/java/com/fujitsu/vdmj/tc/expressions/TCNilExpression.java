@@ -26,6 +26,7 @@ package com.fujitsu.vdmj.tc.expressions;
 
 import com.fujitsu.vdmj.lex.LexLocation;
 import com.fujitsu.vdmj.tc.expressions.visitors.TCExpressionVisitor;
+import com.fujitsu.vdmj.tc.types.TCNamedType;
 import com.fujitsu.vdmj.tc.types.TCOptionalType;
 import com.fujitsu.vdmj.tc.types.TCType;
 import com.fujitsu.vdmj.tc.types.TCTypeList;
@@ -74,7 +75,7 @@ public class TCNilExpression extends TCExpression
 
 			if (set.isEmpty())
 			{
-				actual = new TCOptionalType(location, constraint);
+				actual = new TCOptionalType(location, baseType(constraint));
 			}
 			else
 			{
@@ -83,10 +84,21 @@ public class TCNilExpression extends TCExpression
 		}
 		else
 		{
-			actual = new TCOptionalType(location, constraint);
+			actual = new TCOptionalType(location, baseType(constraint));
 		}
 
 		return checkConstraint(constraint, actual);
+	}
+
+	private TCType baseType(TCType type)
+	{
+		while (type instanceof TCNamedType)
+		{
+			TCNamedType named = (TCNamedType)type;
+			type = named.type;
+		}
+
+		return type;
 	}
 
 	@Override
