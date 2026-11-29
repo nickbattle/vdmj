@@ -281,17 +281,13 @@ public class DefinitionExpander
 				ctor.add(new Expression(new Text(field.tag), qsort.sort));
 			}
 
-			String uname = "undefined" + typename;
-				
-			globals.addDataType(new DeclareDataType(rec.name, ctor, new Expression("mk_" + uname)));
-			globals.addConstant(new DefineConst(uname, new Sort(typename), new Expression("mk_" + uname)));
+			globals.addDataType(new DeclareDataType(rec.name, ctor));
 		}
 		else if (node instanceof TCNamedType)
 		{
 			TCNamedType ntype = (TCNamedType)node;
 			QualifiedSort qsort = ntype.type.apply(new TypeToSMT("?"), env);
 			globals.addSort(new DefineSort(ntype.typename, qsort.sort));
-			globals.addConstant(new DefineConst("undefined" + ntype.typename, qsort.sort, qsort.sort.undefinedConst()));
 		}
 	}
 }
