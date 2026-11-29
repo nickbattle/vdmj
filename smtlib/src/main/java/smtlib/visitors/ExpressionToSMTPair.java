@@ -1369,19 +1369,20 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 	/**
 	 * Private methods
 	 */
+
 	private Let letCascade(List<Bracketed> binds, Expression body)
 	{
 		Let cascade = null;
 
-		for (Bracketed bind: binds)	// Keep lets in order
+		for (Bracketed bind: binds)	// Keep lets in order, to allow references to earlier ones
 		{
 			if (cascade == null)
 			{
-				cascade = new Let(bind, body);
+				cascade = new Let(new Bracketed(bind), body);
 			}
 			else
 			{
-				cascade = new Let(bind, cascade);
+				cascade = new Let(new Bracketed(bind), cascade);
 			}
 		}
 
