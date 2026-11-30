@@ -157,10 +157,11 @@ public class SMTLIB
 					script.add(new AssertCommand(new And(exists.deltas.andOf(), body)));
 				}
 			}
-			else if (tcexp.getType() instanceof TCBooleanType)	// eg. original inv_T(args)
+			else if (tcexp.getType() instanceof TCBooleanType)	// eg. inv_T(args)
 			{
-				script.add(new Comment("\nObligation satisfiable?"));
 				SMTPair apply = tcexp.apply(new ExpressionToSMTPair(), smtenv);
+				script.addAll(Globals.getInstance().globalList());
+				script.add(new Comment("\nObligation satisfiable?"));
 
 				if (apply.deltas.isEmpty())
 				{
