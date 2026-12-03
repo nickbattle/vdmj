@@ -118,6 +118,7 @@ import com.fujitsu.vdmj.tc.patterns.TCTuplePattern;
 import com.fujitsu.vdmj.tc.types.TCBooleanType;
 import com.fujitsu.vdmj.tc.types.TCFunctionType;
 import com.fujitsu.vdmj.tc.types.TCIntegerType;
+import com.fujitsu.vdmj.tc.types.TCInvariantType;
 import com.fujitsu.vdmj.tc.types.TCNaturalOneType;
 import com.fujitsu.vdmj.tc.types.TCNaturalType;
 import com.fujitsu.vdmj.tc.types.TCNumericType;
@@ -126,6 +127,7 @@ import com.fujitsu.vdmj.tc.types.TCSeqType;
 import com.fujitsu.vdmj.tc.types.TCSetType;
 import com.fujitsu.vdmj.tc.types.TCTokenType;
 import com.fujitsu.vdmj.tc.types.TCType;
+import com.fujitsu.vdmj.tc.types.TCTypeList;
 import com.fujitsu.vdmj.typechecker.Environment;
 import com.fujitsu.vdmj.typechecker.FlatEnvironment;
 import com.fujitsu.vdmj.typechecker.NameScope;
@@ -230,12 +232,18 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			{
 				ExpressionList args = new ExpressionList();
 				ExpressionSet deltas = new ExpressionSet();
+				TCTypeList ptypes = exfn.type.parameters;
+				int i = 0;
 
 				for (TCExpression arg: node.args)
 				{
 					SMTPair pair = arg.apply(this, env);
 					args.add(pair.value);
-					deltas.addAll(pair.deltas);
+
+					if (!ptypes.get(i).isMaximal())
+					{
+						deltas.addAll(pair.deltas);		// param is maximal, arg is not
+					}
 				}
 
 				Expression call = new Expression(exfn.name.getName());
@@ -275,12 +283,18 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 
 			Expression call = new Expression(imfn.name.getName());
 			ExpressionSet deltas = new ExpressionSet();
+			TCTypeList ptypes = imfn.type.parameters;
+			int i = 0;
 
 			for (TCExpression arg: node.args)
 			{
 				SMTPair pair = arg.apply(this, env);
 				call.add(pair.value);
-				deltas.addAll(pair.deltas);
+
+				if (!ptypes.get(i).isMaximal())
+				{
+					deltas.addAll(pair.deltas);		// param is maximal, arg is not
+				}
 			}
 
 			// Add a delta condition to call <name>_defined(args), which is
@@ -935,6 +949,16 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			SMTPair pair = arg.apply(this, env);
 			mkexp.add(pair.value);
 			deltas.addAll(pair.deltas);
+		}
+
+		if (node.getType() instanceof TCInvariantType)
+		{
+			TCInvariantType itype = (TCInvariantType)node.getType();
+
+			if (!itype.isMaximal() && itype.invdef != null)
+			{
+				deltas.add(new Expression(itype.invdef.name.getName(), mkexp));	// inv_R(mk_R(...))
+			}
 		}
 
 		return new SMTPair(mkexp, deltas);

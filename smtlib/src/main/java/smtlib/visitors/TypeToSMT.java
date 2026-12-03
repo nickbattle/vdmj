@@ -26,7 +26,6 @@ package smtlib.visitors;
 
 import com.fujitsu.vdmj.runtime.Interpreter;
 import com.fujitsu.vdmj.tc.definitions.TCDefinition;
-import com.fujitsu.vdmj.tc.definitions.TCStateDefinition;
 import com.fujitsu.vdmj.tc.definitions.TCTypeDefinition;
 import com.fujitsu.vdmj.tc.lex.TCNameToken;
 import com.fujitsu.vdmj.tc.types.TCBooleanType;
@@ -249,33 +248,32 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	@Override
 	public QualifiedSort caseRecordType(TCRecordType node, Environment env)
 	{
-		TCDefinition rec = env.findType(node.name, Interpreter.getInstance().getDefaultName());
-		TCType type = null;
+		// TCDefinition rec = env.findType(node.name, Interpreter.getInstance().getDefaultName());
+		// TCType type = node;
 
-		if (rec instanceof TCStateDefinition)
-		{
-			TCStateDefinition sdef = (TCStateDefinition)rec;
-			type = sdef.getType();
-		}
-		else if (rec instanceof TCTypeDefinition)
-		{
-			TCTypeDefinition tdef = (TCTypeDefinition)rec;
-			type = tdef.type;
-		}
+		// if (rec instanceof TCStateDefinition)
+		// {
+		// 	TCStateDefinition sdef = (TCStateDefinition)rec;
+		// 	type = sdef.getType();
+		// }
+		// else if (rec instanceof TCTypeDefinition)
+		// {
+		// 	TCTypeDefinition tdef = (TCTypeDefinition)rec;
+		// 	type = tdef.type;
+		// }
 
-		if (type instanceof TCRecordType)
-		{
-			TCRecordType rtype = (TCRecordType)type;
-			DefinitionExpander.getInstance().expandType(rtype);
-			String typename = rtype.name.getName();
+		// if (type instanceof TCRecordType)
+		// {
+		// 	TCRecordType rtype = (TCRecordType)type;
+			String typename = node.name.getName();
 			Expression qualifier = null;
 
-			if (rtype.invdef != null && !node.isMaximal())
+			if (node.invdef != null && !node.isMaximal())
 			{
-				qualifier = new Expression(rtype.invdef.name.getName(), varname);	// inv_R
+				qualifier = new Expression(node.invdef.name.getName(), varname);	// inv_R
 			}
 
-			for (TCField field: rtype.fields)
+			for (TCField field: node.fields)
 			{
 				QualifiedSort fsort = field.type.apply(
 					new TypeToSMT(
@@ -295,9 +293,9 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 			}
 
 			return new QualifiedSort(new Sort(typename), qualifier);
-		}
+		//}
 
-		throw new UnsupportedOperationException("Cannot find record type: " + node.name);
+		//throw new UnsupportedOperationException("Cannot find record type: " + node.name);
 	}
 
 	@Override
@@ -312,7 +310,6 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 			if (tdef.type instanceof TCNamedType)
 			{
 				TCNamedType ntype = (TCNamedType)tdef.type;
-				DefinitionExpander.getInstance().expandType(ntype);
 				QualifiedSort subsort = ntype.type.apply(this, env);
 
 				if (ntype.invdef != null && !node.isMaximal())
