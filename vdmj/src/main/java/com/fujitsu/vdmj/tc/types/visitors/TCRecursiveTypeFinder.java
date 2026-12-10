@@ -27,6 +27,8 @@ package com.fujitsu.vdmj.tc.types.visitors;
 import java.util.List;
 import java.util.Vector;
 
+import com.fujitsu.vdmj.tc.types.TCNamedType;
+import com.fujitsu.vdmj.tc.types.TCRecordType;
 import com.fujitsu.vdmj.tc.types.TCType;
 import com.fujitsu.vdmj.tc.types.TCTypeSet;
 
@@ -41,14 +43,51 @@ import com.fujitsu.vdmj.tc.types.TCTypeSet;
  */
 public class TCRecursiveTypeFinder extends TCLeafTypeVisitor<Object, List<Object>, TCType>
 {
+	private boolean recurses = false;
+
 	public boolean isRecursive()
 	{
-		return !done.isEmpty();
+		return recurses;
 	}
 
-	public TCTypeSet getRecursive()
+	public TCTypeSet getRecursiveSet()
 	{
-		return done;
+		TCTypeSet copy = new TCTypeSet();
+
+		if (recurses)
+		{
+			copy.addAll(done);
+		}
+
+		return copy;
+	}
+
+	@Override
+	public List<Object> caseNamedType(TCNamedType node, TCType arg)
+	{
+		if (done.contains(node) && node.equals(arg))
+		{
+			recurses = true;
+			return newCollection();
+		}
+		else
+		{
+			return super.caseNamedType(node, arg);
+		}
+	}
+	
+	@Override
+	public List<Object> caseRecordType(TCRecordType node, TCType arg)
+	{
+		if (done.contains(node) && node.equals(arg))
+		{
+			recurses = true;
+			return newCollection();
+		}
+		else
+		{
+			return super.caseRecordType(node, arg);
+		}
 	}
 
 	@Override
