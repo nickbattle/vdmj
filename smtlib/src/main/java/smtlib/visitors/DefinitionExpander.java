@@ -38,11 +38,7 @@ import com.fujitsu.vdmj.tc.lex.TCNameToken;
 import com.fujitsu.vdmj.tc.patterns.TCIdentifierPattern;
 import com.fujitsu.vdmj.tc.patterns.TCPattern;
 import com.fujitsu.vdmj.tc.patterns.TCPatternList;
-import com.fujitsu.vdmj.tc.types.TCField;
 import com.fujitsu.vdmj.tc.types.TCFunctionType;
-import com.fujitsu.vdmj.tc.types.TCInvariantType;
-import com.fujitsu.vdmj.tc.types.TCNamedType;
-import com.fujitsu.vdmj.tc.types.TCRecordType;
 import com.fujitsu.vdmj.tc.types.TCType;
 import com.fujitsu.vdmj.typechecker.Environment;
 import com.fujitsu.vdmj.typechecker.FlatEnvironment;
@@ -50,10 +46,8 @@ import com.fujitsu.vdmj.typechecker.NameScope;
 
 import smtlib.ast.AssertCommand;
 import smtlib.ast.Bracketed;
-import smtlib.ast.DeclareDataType;
 import smtlib.ast.DefineConst;
 import smtlib.ast.DefineFun;
-import smtlib.ast.DefineSort;
 import smtlib.ast.Expression;
 import smtlib.ast.Sort;
 import smtlib.ast.Text;
@@ -64,6 +58,7 @@ public class DefinitionExpander
 
 	private final Environment env;
 	private final Stack<TCNameToken> stack;
+	private final Stack<TCType> tstack;
 	private final Globals globals;
 
 	public static void init(Environment env)
@@ -80,6 +75,7 @@ public class DefinitionExpander
 	{
 		this.env = env;
 		this.stack = new Stack<TCNameToken>();
+		this.tstack = new Stack<TCType>();
 		this.globals = Globals.getInstance();
 	}
 
@@ -246,48 +242,21 @@ public class DefinitionExpander
 
 	public void expandType(TCType ptype)
 	{
-		if (ptype instanceof TCInvariantType)
+		if (!tstack.contains(ptype))
 		{
-			expandInvariantType((TCInvariantType)ptype);
-		}
-	}
-
-	private void expandInvariantType(TCInvariantType node)
-	{
-		if (node.orddef != null)
-		{
-			expandFunction(node.orddef);
-		}
-
-		if (node.eqdef != null)
-		{
-			expandFunction(node.eqdef);
-		}
-
-		if (node.invdef != null)
-		{
-			expandFunction(node.invdef);
-		}
-
-		if (node instanceof TCRecordType)
-		{
-			TCRecordType rec = (TCRecordType)node;
-			String typename = rec.name.getName();
-			Expression ctor = new Expression(new Text("mk_" + typename));
-			
-			for (TCField field: rec.fields)
+			try
 			{
-				QualifiedSort qsort = field.type.apply(new TypeToSMT("?"), env);
-				ctor.add(new Expression(new Text(field.tag), qsort.sort));
+				tstack.push(ptype);
+				ptype.apply(new TypeExpander(), env);
 			}
-
-			globals.addDataType(new DeclareDataType(rec.name, ctor));
-		}
-		else if (node instanceof TCNamedType)
-		{
-			TCNamedType ntype = (TCNamedType)node;
-			QualifiedSort qsort = ntype.type.apply(new TypeToSMT("?"), env);
-			globals.addSort(new DefineSort(ntype.typename, qsort.sort));
+			catch (Throwable th)
+			{
+				throw th;
+			}
+			finally
+			{
+				tstack.pop();
+			}
 		}
 	}
 }

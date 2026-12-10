@@ -248,31 +248,16 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	@Override
 	public QualifiedSort caseRecordType(TCRecordType node, Environment env)
 	{
-		// TCDefinition rec = env.findType(node.name, Interpreter.getInstance().getDefaultName());
-		// TCType type = node;
+		String typename = node.name.getName();
+		Expression qualifier = null;
 
-		// if (rec instanceof TCStateDefinition)
-		// {
-		// 	TCStateDefinition sdef = (TCStateDefinition)rec;
-		// 	type = sdef.getType();
-		// }
-		// else if (rec instanceof TCTypeDefinition)
-		// {
-		// 	TCTypeDefinition tdef = (TCTypeDefinition)rec;
-		// 	type = tdef.type;
-		// }
+		if (node.invdef != null && !node.isMaximal())
+		{
+			qualifier = new Expression(node.invdef.name.getName(), varname);	// inv_R
+		}
 
-		// if (type instanceof TCRecordType)
-		// {
-		// 	TCRecordType rtype = (TCRecordType)type;
-			String typename = node.name.getName();
-			Expression qualifier = null;
-
-			if (node.invdef != null && !node.isMaximal())
-			{
-				qualifier = new Expression(node.invdef.name.getName(), varname);	// inv_R
-			}
-
+		if (!node.isRecursive())	// else no qualifier
+		{
 			for (TCField field: node.fields)
 			{
 				QualifiedSort fsort = field.type.apply(
@@ -291,11 +276,9 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 					}
 				}
 			}
+		}
 
-			return new QualifiedSort(new Sort(typename), qualifier);
-		//}
-
-		//throw new UnsupportedOperationException("Cannot find record type: " + node.name);
+		return new QualifiedSort(new Sort(typename), qualifier);
 	}
 
 	@Override
@@ -310,6 +293,14 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 			if (tdef.type instanceof TCNamedType)
 			{
 				TCNamedType ntype = (TCNamedType)tdef.type;
+
+				if (ntype.type instanceof TCNamedType && ntype.type.isRecursive())
+				{
+					// No qualifier, to stop recursion
+					TCNamedType next = (TCNamedType)ntype.type;
+					return new QualifiedSort(new Sort(next.typename.getName()), null);
+				}
+
 				QualifiedSort subsort = ntype.type.apply(this, env);
 
 				if (ntype.invdef != null && !node.isMaximal())
