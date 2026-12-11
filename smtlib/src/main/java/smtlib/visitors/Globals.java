@@ -51,12 +51,12 @@ import com.fujitsu.vdmj.typechecker.Environment;
 import com.fujitsu.vdmj.typechecker.FlatEnvironment;
 import smtlib.ast.AssertCommand;
 import smtlib.ast.Bracketed;
+import smtlib.ast.Command;
 import smtlib.ast.Comment;
 import smtlib.ast.DeclareDataType;
 import smtlib.ast.DefineConst;
 import smtlib.ast.DefineFun;
 import smtlib.ast.DefineFunsRec;
-import smtlib.ast.DefineSort;
 import smtlib.ast.Expression;
 import smtlib.ast.GE;
 import smtlib.ast.GT;
@@ -87,8 +87,7 @@ public class Globals
 	}
 
 	private List<DefineConst> constants = new Vector<DefineConst>();
-	private List<DeclareDataType> datatypes = new Vector<DeclareDataType>();
-	private List<DefineSort> sorts = new Vector<DefineSort>();
+	private List<Command> datatypes = new Vector<Command>();
 	private List<DefineFun> functions = new Vector<DefineFun>();
 	private List<AssertCommand> assertions = new Vector<AssertCommand>();
 
@@ -112,14 +111,8 @@ public class Globals
 	
 		constants.clear();
 		datatypes.clear();
-		sorts.clear();
 		functions.clear();
 		assertions.clear();
-	}
-
-	public boolean containsType(String name)
-	{
-		return contains(name, datatypes);
 	}
 
 	private <T extends SExp> boolean contains(String name, List<T> list)
@@ -177,23 +170,14 @@ public class Globals
 		assertions.add(assertCommand);
 	}
 
-	public void addDataType(DeclareDataType type)
+	public void addDataType(Command type)
 	{
-		checkBuiltIns(type.getName());
+		String name = type.get(1).toString();
+		checkBuiltIns(name);
 
-		if (!contains(type.getName(), datatypes))
+		if (!contains(name, datatypes))
 		{
 			datatypes.add(type);
-		}
-	}
-
-	public void addSort(DefineSort sort)
-	{
-		checkBuiltIns(sort.getName());
-
-		if (!contains(sort.getName(), sorts))
-		{
-			sorts.add(sort);
 		}
 	}
 
@@ -279,12 +263,7 @@ public class Globals
 		script.add(new Comment("\nGlobal function definitions"));
 		script.addAll(getInternals());
 
-		for (DeclareDataType type: datatypes)
-		{
-			script.add(type);
-		}
-
-		for (DefineSort type: sorts)
+		for (Command type: datatypes)
 		{
 			script.add(type);
 		}

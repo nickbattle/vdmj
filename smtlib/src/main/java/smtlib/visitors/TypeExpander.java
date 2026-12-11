@@ -38,6 +38,7 @@ import com.fujitsu.vdmj.typechecker.Environment;
 import smtlib.ast.DeclareDataType;
 import smtlib.ast.DefineSort;
 import smtlib.ast.Expression;
+import smtlib.ast.Sort;
 import smtlib.ast.Text;
 
 public class TypeExpander extends TCLeafTypeVisitor<Object, Collection<Object>, Environment>
@@ -91,12 +92,11 @@ public class TypeExpander extends TCLeafTypeVisitor<Object, Collection<Object>, 
 
 			for (TCField field: node.fields)
 			{
-				field.type.apply(this, env);
-				QualifiedSort qsort = field.type.apply(new TypeToSMT("?"), env);
-				ctor.add(new Expression(new Text(field.tag), qsort.sort));
+				expander.expandType(field.type);
+				Sort qsort = field.type.apply(new TypeToSort(), env);
+				ctor.add(new Expression(new Text(field.tag), qsort));
 			}
 
-			expander.expandType(node);
 			globals.addDataType(new DeclareDataType(node.name, ctor));
 		}
 
@@ -111,11 +111,10 @@ public class TypeExpander extends TCLeafTypeVisitor<Object, Collection<Object>, 
 			done.add(node);
 			caseInvariantType(node, env);
 
-			node.type.apply(this, env);
-			QualifiedSort qsort = node.type.apply(new TypeToSMT("?"), env);
+			expander.expandType(node.type);
+			Sort qsort = node.type.apply(new TypeToSort(), env);
 
-			expander.expandType(node);
-			globals.addSort(new DefineSort(node.typename, qsort.sort));
+			globals.addDataType(new DefineSort(node.typename, qsort));
 		}
 
 		return newCollection();
