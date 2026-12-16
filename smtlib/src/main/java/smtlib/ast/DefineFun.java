@@ -24,15 +24,10 @@
 
 package smtlib.ast;
 
-import com.fujitsu.vdmj.tc.expressions.TCExpression;
 import com.fujitsu.vdmj.tc.lex.TCNameToken;
-
-import smtlib.visitors.Utils;
 
 public class DefineFun extends Command
 {
-	private String expanded = null;
-
 	public DefineFun(TCNameToken name, Bracketed params, Sort type, Expression body)
 	{
 		super(new Text("define-fun"), smtName(name), params, type, body);
@@ -76,11 +71,6 @@ public class DefineFun extends Command
 		this.set(4, body);
 	}
 
-	public void setExpanded(TCExpression expanded)
-	{
-		this.expanded = Utils.expandOneLine(expanded);
-	}
-
 	// These are used by DefineFunsRec
 	public Source toSignature()
 	{
@@ -98,15 +88,6 @@ public class DefineFun extends Command
 		StringBuilder sb = new StringBuilder();
 		sb.append("\n");
 
-		if (expanded != null)
-		{
-			sb.append("; Expanded: ");
-			sb.append(get(1).toSource());
-			sb.append(" == ");
-			sb.append(expanded);
-			sb.append("\n");
-		}
-		
 		sb.append("(");
 		sb.append(get(0).toSource());
 		sb.append(" ");

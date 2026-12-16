@@ -181,12 +181,6 @@ public class SMTLIB
 		{
 			if (verbose)
 			{
-				if (tcexp != null)
-				{
-					Console.out.println("Expanded: " + tcexp.toString().replace("\n", " "));
-					Console.out.println("----");
-				}
-
 				printScript(script);
 			}
 

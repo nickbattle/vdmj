@@ -164,7 +164,6 @@ public class SMTEXPCommand extends AnalysisCommand
 			Globals.getInstance().findrecursiveGroups(tc.getTC());
 			Environment env = tc.getGlobalEnvironment();
 
-			Console.out.println("Using SMTLIB2!");
 			SMTLIB smtlib = new SMTLIB(env, Solver.getInstance(type), true);
 			ProofObligation po = null;
 
