@@ -1344,22 +1344,24 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 		SMTPair body = expression.apply(this, env);
 		body.deltas.addAll(qualifiers);
 
-		// Create a let cascade for all the bindings
-		Expression resultValue = letCascade(newBindList, body.value);
+		Expression resultValue = body.value;
 		ExpressionSet resultDeltas = new ExpressionSet();
+
+		if (!letquals.isEmpty())
+		{
+			// Adds deltas for the rhs of the pattern let expressions
+			SMTPair lets = Utils.combineLets(letquals, resultValue, env);
+			resultValue = lets.value;
+			resultDeltas.addAll(lets.deltas);	// Outside the delta's let
+		}
+
+		// Create a let cascade for all the bindings
+		resultValue = letCascade(newBindList, resultValue);
 
 		if (!body.deltas.isEmpty())
 		{
 			// Add a let clause to the body delta, so we can propagate up,
 			resultDeltas.add(letCascade(newBindList, body.deltas.andOf()));
-		}
-
-		if (!letquals.isEmpty())
-		{
-			// Adds deltas for the rhs of the pattern let expressions
-			SMTPair lets = Utils.combineLets(letquals, body.value, env);
-			resultValue = lets.value;
-			resultDeltas.addAll(lets.deltas);	// Outside the delta's let
 		}
 
 		return new SMTPair(resultValue, resultDeltas);
