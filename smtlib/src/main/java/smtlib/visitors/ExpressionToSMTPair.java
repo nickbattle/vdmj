@@ -150,6 +150,7 @@ import smtlib.ast.LT;
 import smtlib.ast.Let;
 import smtlib.ast.Not;
 import smtlib.ast.Or;
+import smtlib.ast.Sort;
 import smtlib.ast.Source;
 import smtlib.ast.Text;
 import smtlib.solvers.Solver;
@@ -666,11 +667,11 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 
 	private SMTPair setElems(TCExpressionList members, TCType type, Environment env)
 	{
-		QualifiedSort qsort = type.apply(new TypeToSMT("?"), env);
+		Sort qsort = type.apply(new TypeToSort(), env);		// eg. (FiniteSet Int)
 
 		if (members.isEmpty())
 		{
-			return new SMTPair(new Expression("as", new Text("set.empty"), qsort.sort));
+			return new SMTPair(new Expression("as", new Text("set.empty"), qsort));
 		}
 		else if (members.size() == 1)
 		{
@@ -693,7 +694,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				deltas.addAll(pair.deltas);
 			}
 
-			elems.add(new Expression("as", new Text("set.empty"), qsort.sort));
+			elems.add(new Expression("as", new Text("set.empty"), qsort));
 			return new SMTPair(solver.setInsert(elems), deltas);
 		}
 	}
@@ -777,8 +778,8 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 	{
 		if (node.members.isEmpty())
 		{
-			QualifiedSort qsort = node.getType().apply(new TypeToSMT("?"), env);
-			return new SMTPair(new Expression("as", new Text("seq.empty"), qsort.sort));
+			Sort qsort = node.getType().apply(new TypeToSort(), env);
+			return new SMTPair(new Expression("as", new Text("seq.empty"), qsort));
 		}
 		else if (node.members.size() == 1)
 		{

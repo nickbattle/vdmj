@@ -117,7 +117,7 @@ public class TypeToSort extends TCTypeVisitor<Sort, Environment>
 	public Sort caseSetType(TCSetType node, Environment env)
 	{
 		Sort esort = node.setof.apply(this, env);
-		return new Sort(solver.setType(esort), esort);
+		return new Sort(solver.setType(esort));
 	}
 
 	@Override
