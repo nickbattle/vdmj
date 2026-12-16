@@ -24,11 +24,11 @@
 
 package smtlib.ast;
 
-import java.util.HashSet;
+import java.util.Vector;
 
 import smtlib.visitors.SMTHelper;
 
-public class ExpressionList extends HashSet<Expression> implements SMTHelper
+public class ExpressionList extends Vector<Expression> implements SMTHelper
 {
 	public  ExpressionList()
 	{
