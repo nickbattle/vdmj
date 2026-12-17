@@ -239,7 +239,7 @@ public class Globals
 					getInternalName("Option"),
 					"T",
 					new Bracketed(new Text("nil")),
-					new Bracketed(new Text("some"), new Expression("opt", "T"))));
+					new Bracketed(new Text("some"), new Expression("the", "T"))));
 
 		script.add(new DefineFun(
 					getInternalName("inv_nat"),
