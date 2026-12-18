@@ -1012,7 +1012,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			TCNumericType numeric = node.test.getType().getNumeric();
 			boolean isNumeric = numeric != null;
 			boolean isFloat = isNumeric && numeric.getWeight() > 2;
-			boolean isBool = node.test.getType() instanceof TCBooleanType;
+			boolean isBool = node.test.getType().isType(TCBooleanType.class, node.location);
 
 			if (node.basictype instanceof TCNaturalType)
 			{
@@ -1047,7 +1047,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				}
 				else if (isNumeric)
 				{
-					return new SMTPair(new GT(test.value, new Text("0")));
+					return new SMTPair(new GT(test.value, new Text("0")), test.deltas.andOf());
 				}
 				else
 				{
@@ -1071,10 +1071,14 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			}
 			else if (node.basictype instanceof TCRealType)
 			{
-				return new SMTPair(new Expression(Boolean.toString(isFloat)));
+				SMTPair test = node.test.apply(this, env);
+
+				return new SMTPair(new Expression(Boolean.toString(isFloat)), test.deltas.andOf());
 			}
 			else if (node.basictype instanceof TCBooleanType)
 			{
+				SMTPair test = node.test.apply(this, env);
+
 				if (node.test instanceof TCApplyExpression)		// pre_ or post_
 				{
 					TCApplyExpression apply = (TCApplyExpression)node.test;
@@ -1083,11 +1087,12 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 					{
 						TCFunctionType ftype = (TCFunctionType)apply.type;
 						return new SMTPair(new Expression(Boolean.toString(
-							ftype.result instanceof TCBooleanType && !ftype.partial)));
+							ftype.result instanceof TCBooleanType && !ftype.partial)),
+							test.deltas.andOf());
 					}
 				}
 				
-				return new SMTPair(new Expression(Boolean.toString(isBool)));
+				return new SMTPair(new Expression(Boolean.toString(isBool)), test.deltas.andOf());
 			}
 		}
 		
