@@ -98,7 +98,14 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	@Override
 	public QualifiedSort caseNaturalType(TCNaturalType node, Environment env)
 	{
-		return new QualifiedSort(new Sort("Int"), new Expression(new Text("inv_nat"), varname));
+		Source arg = varname;
+
+		if (vartype instanceof TCOptionalType)
+		{
+			arg = new Expression("the", arg);
+		}
+
+		return new QualifiedSort(new Sort("Int"), new Expression(new Text("inv_nat"), arg));
 	}
 
 	@Override

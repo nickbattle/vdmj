@@ -122,7 +122,6 @@ import com.fujitsu.vdmj.tc.types.TCInvariantType;
 import com.fujitsu.vdmj.tc.types.TCNaturalOneType;
 import com.fujitsu.vdmj.tc.types.TCNaturalType;
 import com.fujitsu.vdmj.tc.types.TCNumericType;
-import com.fujitsu.vdmj.tc.types.TCOptionalType;
 import com.fujitsu.vdmj.tc.types.TCRealType;
 import com.fujitsu.vdmj.tc.types.TCSeqType;
 import com.fujitsu.vdmj.tc.types.TCSetType;
@@ -380,16 +379,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 
 		String var = node.name.toString();
 
-		if (node.getType() instanceof TCOptionalType)
-		{
-			return new SMTPair(
-				new Expression("the", var),
-				new Not(new EQ(new Text(var), new Text("nil"))));
-		}
-		else
-		{
-			return new SMTPair(new Expression(var));
-		}
+		return new SMTPair(new Expression(var));
 	}
 
 	@Override
