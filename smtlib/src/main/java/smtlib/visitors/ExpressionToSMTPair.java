@@ -1217,7 +1217,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				for (int i=0; i < mtbind.plist.size(); i++)
 				{
 					TCIdentifierPattern p2 = Utils.checkPattern(mtbind.plist.get(i), mtbind.type, letquals, env);
-					QualifiedSort qsort = mtbind.type.apply(new TypeToSMT(p2.name), env);
+					QualifiedSort qsort = mtbind.type.apply(new TypeToSMT(p2.name, mtbind.type), env);
 
 					if (qsort.qualifier != null)
 					{
@@ -1235,7 +1235,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				for (int i=0; i < msbind.plist.size(); i++)
 				{
 					TCIdentifierPattern p2 = Utils.checkPattern(msbind.plist.get(i), stype.seqof, letquals, env);
-					QualifiedSort qsort = stype.seqof.apply(new TypeToSMT(p2.name), env);
+					QualifiedSort qsort = stype.seqof.apply(new TypeToSMT(p2.name, stype), env);
 
 					if (qsort.qualifier != null)
 					{
@@ -1258,7 +1258,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 				for (int i=0; i < msbind.plist.size(); i++)
 				{
 					TCIdentifierPattern p2 = Utils.checkPattern(msbind.plist.get(i), stype.setof, letquals, env);
-					QualifiedSort qsort = stype.setof.apply(new TypeToSMT(p2.name), env);
+					QualifiedSort qsort = stype.setof.apply(new TypeToSMT(p2.name, stype), env);
 
 					if (qsort.qualifier != null)
 					{
@@ -1359,7 +1359,8 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 					throw new UnsupportedOperationException("Cannot expand pattern: " + def);
 				}
 
-				QualifiedSort qsort = vdef.getType().apply(new TypeToSMT(varname), env);
+				TCType deftype = vdef.getType();
+				QualifiedSort qsort = deftype.apply(new TypeToSMT(varname, deftype), env);
 
 				if (qsort.qualifier != null)
 				{

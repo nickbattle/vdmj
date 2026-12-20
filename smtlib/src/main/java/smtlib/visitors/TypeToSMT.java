@@ -66,23 +66,27 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 {
 	private final Solver solver;
 	private final Source varname;
+	private final TCType vartype;
 
-	public TypeToSMT(String varname)
+	public TypeToSMT(String varname, TCType vartype)
 	{
 		this.varname = new Text(varname);		// The "name" of the variable being qualified
 		this.solver = Solver.getInstance();
+		this.vartype = vartype;
 	}
 
-	public TypeToSMT(Source source)
+	public TypeToSMT(Source source, TCType vartype)
 	{
 		this.varname = source;					// The "name" of the variable being qualified
 		this.solver = Solver.getInstance();
+		this.vartype = vartype;
 	}
 
-	public TypeToSMT(TCNameToken var)
+	public TypeToSMT(TCNameToken var, TCType vartype)
 	{
 		this.varname = new Text(var.getName());		// The "name" of the variable being qualified
 		this.solver = Solver.getInstance();
+		this.vartype = vartype;
 	}
 
 	@Override
@@ -143,7 +147,7 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	public QualifiedSort caseSeqType(TCSeqType node, Environment env)
 	{
 		Source evar = LocalNames.get("e");
-		QualifiedSort esort = node.seqof.apply(new TypeToSMT(evar.toSource()), env);
+		QualifiedSort esort = node.seqof.apply(new TypeToSMT(evar.toSource(), node.seqof), env);
 		Expression defined = null;
 
 		if (esort.qualifier != null)
@@ -190,7 +194,7 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	public QualifiedSort caseSetType(TCSetType node, Environment env)
 	{
 		Source evar = LocalNames.get("e");
-		QualifiedSort esort = node.setof.apply(new TypeToSMT(evar.toSource()), env);
+		QualifiedSort esort = node.setof.apply(new TypeToSMT(evar.toSource(), node.setof), env);
 		Expression defined = null;
 
 		if (esort.qualifier != null)
@@ -221,8 +225,8 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	@Override
 	public QualifiedSort caseMapType(TCMapType node, Environment env)
 	{
-		QualifiedSort keysort = node.from.apply(new TypeToSMT("key"), env);
-		QualifiedSort valsort = node.to.apply(new TypeToSMT("value"), env);
+		QualifiedSort keysort = node.from.apply(new TypeToSMT("key", node.from), env);
+		QualifiedSort valsort = node.to.apply(new TypeToSMT("value", node.to), env);
 
 		Expression rhs = new GE(
 			new Expression("select", "m", "key"),
@@ -262,7 +266,7 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 			{
 				QualifiedSort fsort = field.type.apply(
 					new TypeToSMT(
-						new Expression(field.tag, varname.toString())), env);
+						new Expression(field.tag, varname.toString()), field.type), env);
 
 				if (fsort.qualifier != null)
 				{

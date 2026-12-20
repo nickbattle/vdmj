@@ -195,7 +195,7 @@ public class DefinitionExpander
 			expandType(ptype);
 
 			TCIdentifierPattern p2 = Utils.checkPattern(pattern, ptype, letquals, env);
-			QualifiedSort qsort = ptype.apply(new TypeToSMT(p2.name.getName()), env);
+			QualifiedSort qsort = ptype.apply(new TypeToSMT(p2.name.getName(), ptype), env);
 			params.add(new Bracketed(new Text(p2.name.getName()), qsort.sort));
 			psorts.add(qsort.sort);
 
@@ -214,7 +214,7 @@ public class DefinitionExpander
 		
 		Environment paramenv = new FlatEnvironment(locals, env);
 		SMTPair body = fbody.apply(new ExpressionToSMTPair(), paramenv);
-		QualifiedSort rsort = ftype.result.apply(new TypeToSMT("RESULT"), paramenv);
+		QualifiedSort rsort = ftype.result.apply(new TypeToSMT("RESULT", ftype.result), paramenv);
 		body.deltas.addAll(qualifiers);
 
 		// (define-fun g (Int a) Int <exp>)
@@ -231,7 +231,7 @@ public class DefinitionExpander
 		String vname = ldef.name.getName();
 		TCExpression rhs = ldef.valueDefinition.exp;
 		SMTPair body = rhs.apply(new ExpressionToSMTPair(), env);
-		QualifiedSort qtype = ldef.getType().apply(new TypeToSMT(vname), env);
+		QualifiedSort qtype = ldef.getType().apply(new TypeToSMT(vname, ldef.getType()), env);
 		globals.addConstant(new DefineConst(ldef.name, qtype.sort, body.value));
 
 		if (qtype.qualifier != null)
