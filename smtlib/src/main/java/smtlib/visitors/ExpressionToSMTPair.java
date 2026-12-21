@@ -122,6 +122,7 @@ import com.fujitsu.vdmj.tc.types.TCInvariantType;
 import com.fujitsu.vdmj.tc.types.TCNaturalOneType;
 import com.fujitsu.vdmj.tc.types.TCNaturalType;
 import com.fujitsu.vdmj.tc.types.TCNumericType;
+import com.fujitsu.vdmj.tc.types.TCOptionalType;
 import com.fujitsu.vdmj.tc.types.TCRealType;
 import com.fujitsu.vdmj.tc.types.TCSeqType;
 import com.fujitsu.vdmj.tc.types.TCSetType;
@@ -499,7 +500,7 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 		SMTPair right = node.right.apply(this, env);
 
 		return new SMTPair(
-			new GE(left.value, right.value),
+			new GE(valueOf(left, node.left), valueOf(right, node.right)),
 			new ExpressionSet(left.deltas, right.deltas));
 	}
 
@@ -1004,20 +1005,21 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			boolean isFloat = isNumeric && numeric.getWeight() > 2;
 			boolean isBool = node.test.getType().isType(TCBooleanType.class, node.location);
 
+			SMTPair test = node.test.apply(this, env);
+			Expression value = valueOf(test, node.test);	// Non-nil
+
 			if (node.basictype instanceof TCNaturalType)
 			{
-				SMTPair test = node.test.apply(this, env);
-
 				if (isFloat)
 				{
 					return new SMTPair(new And(
-						new EQ(new Expression("to_int", test.value), test.value),
-						new GE(test.value, new Text("0"))),
+						new EQ(new Expression("to_int", value), value),
+						new GE(value, new Text("0"))),
 						test.deltas.andOf());
 				}
 				else if (isNumeric)
 				{
-					return new SMTPair(new GE(test.value, new Text("0")), test.deltas.andOf());
+					return new SMTPair(new GE(value, new Text("0")), test.deltas.andOf());
 				}
 				else
 				{
@@ -1026,18 +1028,16 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			}
 			else if (node.basictype instanceof TCNaturalOneType)
 			{
-				SMTPair test = node.test.apply(this, env);
-
 				if (isFloat)
 				{
 					return new SMTPair(new And(
-						new EQ(new Expression("to_int", test.value), test.value),
-						new GT(test.value, new Text("0"))),
+						new EQ(new Expression("to_int", value), value),
+						new GT(value, new Text("0"))),
 						test.deltas.andOf());
 				}
 				else if (isNumeric)
 				{
-					return new SMTPair(new GT(test.value, new Text("0")), test.deltas.andOf());
+					return new SMTPair(new GT(value, new Text("0")), test.deltas.andOf());
 				}
 				else
 				{
@@ -1046,12 +1046,10 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			}
 			else if (node.basictype instanceof TCIntegerType)
 			{
-				SMTPair test = node.test.apply(this, env);
-
 				if (isNumeric)
 				{
 					return new SMTPair(
-						new EQ(new Expression("to_int", test.value), test.value),
+						new EQ(new Expression("to_int", value), value),
 						test.deltas.andOf());
 				}
 				else
@@ -1061,14 +1059,10 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 			}
 			else if (node.basictype instanceof TCRealType)
 			{
-				SMTPair test = node.test.apply(this, env);
-
 				return new SMTPair(new Expression(Boolean.toString(isFloat)), test.deltas.andOf());
 			}
 			else if (node.basictype instanceof TCBooleanType)
 			{
-				SMTPair test = node.test.apply(this, env);
-
 				if (node.test instanceof TCApplyExpression)		// pre_ or post_
 				{
 					TCApplyExpression apply = (TCApplyExpression)node.test;
@@ -1413,6 +1407,22 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 		}
 
 		return cascade;
+	}
+
+	/**
+	 * Convert the value of an expression in a context where a nil value is not allowed.
+	 * The expression is the TC exp that defines the value.
+	 */
+	private Expression valueOf(SMTPair pair, TCExpression exp)
+	{
+		if (exp.getType() instanceof TCOptionalType)
+		{
+			return new Expression("the", pair.value);
+		}
+		else
+		{
+			return pair.value;
+		}
 	}
 
 	private Source patternToExpression(TCPattern pattern)

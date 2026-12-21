@@ -50,6 +50,7 @@ import com.fujitsu.vdmj.tc.types.visitors.TCTypeVisitor;
 import com.fujitsu.vdmj.typechecker.Environment;
 import smtlib.ast.And;
 import smtlib.ast.Bracketed;
+import smtlib.ast.EQ;
 import smtlib.ast.Expression;
 import smtlib.ast.ForAll;
 import smtlib.ast.GE;
@@ -57,6 +58,7 @@ import smtlib.ast.GT;
 import smtlib.ast.Implies;
 import smtlib.ast.LT;
 import smtlib.ast.Let;
+import smtlib.ast.Or;
 import smtlib.ast.Sort;
 import smtlib.ast.Source;
 import smtlib.ast.Text;
@@ -343,6 +345,9 @@ public class TypeToSMT extends TCTypeVisitor<QualifiedSort, Environment>
 	public QualifiedSort caseOptionalType(TCOptionalType node, Environment arg)
 	{
 		QualifiedSort qsort = node.type.apply(this, arg);
-		return new QualifiedSort(new Sort("Option", qsort.sort), qsort.qualifier);
+		return new QualifiedSort(new Sort("Option", qsort.sort),
+			new Or(
+				new EQ(varname, new Text("nil")),
+				qsort.qualifier));
 	}
 }
