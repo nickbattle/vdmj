@@ -1411,7 +1411,8 @@ public class ExpressionToSMTPair extends TCExpressionVisitor<SMTPair, Environmen
 
 	/**
 	 * Convert the value of an expression in a context where a nil value is not allowed.
-	 * The expression is the TC exp that defines the value.
+	 * For example, an (Option T) is reduced to a T via "(the T)"". The TC expression
+	 * defines the receiving type.
 	 */
 	private Expression valueOf(SMTPair pair, TCExpression exp)
 	{
